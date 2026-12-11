@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>路段勤務查詢測試版</title>
+  <style>
+    :root {
+      --primary: #1d4ed8;
+      --primary-light: #eff6ff;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --warn-bg: #fef2f2;
+      --warn-text: #b91c1c;
+      --warn-border: #fecaca;
+      --sat-bg: #fffbeb;
+      --sat-text: #b45309;
+      --sat-border: #fde68a;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 40px;
+    }
+
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 16px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    }
+
+    .header-inner {
+      max-width: 820px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      font-size: 1.2rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .badge-test {
+      font-size: 0.75rem;
+      background: rgba(255,255,255,0.2);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 500;
+    }
+
+    .search-box {
+      position: relative;
+      display: flex;
+      gap: 8px;
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 12px 40px 12px 14px;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      outline: none;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    .clear-btn {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: #cbd5e1;
+      color: #fff;
+      border: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      font-size: 14px;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .container {
+      max-width: 820px;
+      margin: 16px auto 0;
+      padding: 0 16px;
+    }
+
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .btn-group {
+      display: flex;
+      background: #e2e8f0;
+      padding: 3px;
+      border-radius: 8px;
+      gap: 2px;
+    }
+
+    .filter-btn {
+      border: none;
+      background: transparent;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .filter-btn.active {
+      background: #fff;
+      color: var(--primary);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+    }
+
+    .zone-chips {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
+    .zone-chip {
+      border: 1px solid var(--border);
+      background: #fff;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .zone-chip.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .quick-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      align-items: center;
+    }
+
+    .quick-tag {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px 8px;
+      cursor: pointer;
+      color: var(--text);
+    }
+
+    .quick-tag:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .status-bar {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+      gap: 8px;
+    }
+
+    .code-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .area-code {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--primary);
+      background: var(--primary-light);
+      padding: 2px 10px;
+      border-radius: 6px;
+    }
+
+    .area-code.is-sat {
+      background: var(--sat-bg);
+      color: var(--sat-text);
+      border: 1px solid var(--sat-border);
+    }
+
+    .district-tag {
+      font-size: 0.8rem;
+      background: #f1f5f9;
+      color: #334155;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-weight: 600;
+    }
+
+    .day-badge {
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: #e2e8f0;
+      color: #334155;
+    }
+
+    .day-badge.sat {
+      background: var(--sat-bg);
+      color: var(--sat-text);
+      border: 1px solid var(--sat-border);
+    }
+
+    .rules-box {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-text);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+
+    .roads-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .road-pill {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      color: #1e293b;
+    }
+
+    .road-pill.matched {
+      background: #fef08a;
+      border-color: #eab308;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    mark {
+      background: #fde047;
+      padding: 0 2px;
+      border-radius: 2px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--muted);
+      background: #fff;
+      border-radius: 12px;
+      border: 1px dashed var(--border);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <h1>
+      <span>🛵 路段勤務查詢系統</span>
+      <span class="badge-test">GitHub 靜態測試版</span>
+    </h1>
+    <div class="search-box">
+      <input type="text" id="searchInput" placeholder="輸入路名、巷弄或區域代號（如：昆明街、南昌路2段、B10）" autocomplete="off" />
+      <button class="clear-btn" id="clearBtn" title="清除">✕</button>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+  <div class="filters">
+    <div class="btn-group" id="dayFilter">
+      <button class="filter-btn" data-day="all">全部班別</button>
+      <button class="filter-btn" data-day="weekday">平日 (一~五)</button>
+      <button class="filter-btn" data-day="saturday">週六班表</button>
+    </div>
+
+    <div class="zone-chips" id="zoneFilter">
+      <button class="zone-chip active" data-zone="ALL">全部分區</button>
+      <button class="zone-chip" data-zone="A">A區</button>
+      <button class="zone-chip" data-zone="B">B區</button>
+      <button class="zone-chip" data-zone="C">C區</button>
+      <button class="zone-chip" data-zone="D">D區</button>
+      <button class="zone-chip" data-zone="E">E區 (大同/中山)</button>
+    </div>
+  </div>
+
+  <div class="quick-tags">
+    <span>常用測試：</span>
+    <span class="quick-tag" data-q="昆明街">昆明街</span>
+    <span class="quick-tag" data-q="南昌路">南昌路</span>
+    <span class="quick-tag" data-q="承德路">承德路</span>
+    <span class="quick-tag" data-q="和平西路">和平西路</span>
+    <span class="quick-tag" data-q="機車">機車格</span>
+    <span class="quick-tag" data-q="空車單">空車單</span>
+    <span class="quick-tag" data-q="智慧柱">智慧柱</span>
+  </div>
+
+  <div class="status-bar">
+    <span id="resultCount">載入中...</span>
+    <span id="todayHint"></span>
+  </div>
+
+  <div id="resultsContainer"></div>
+</div>
+
+<script>
+// 內建解析自「全區.txt」的完整勤務資料
+const DUTY_DATA = [
+  // A 區
+  { code: "A1++", zone: "A", dayType: "weekday", district: "南陽/中正", rules: "南昌路二段(41-46、46A智慧柱不開單)", roads: ["寧波西街Z", "湖口街", "南昌路一段", "南昌路二段(41-46、46A智慧柱不開單)", "福州街", "牯嶺街A", "羅斯福路2段8巷", "牯嶺街9巷"] },
+  { code: "週六 A1", zone: "A", dayType: "saturday", district: "南陽/中正", rules: "", roads: ["南昌路一段", "南昌路二段", "福州街", "福州街A(三格計程車)", "牯嶺街A"] },
+  { code: "週六 A1+", zone: "A", dayType: "saturday", district: "南陽/中正", rules: "", roads: ["和平西路1段", "南昌路一段", "南昌路二段", "福州街", "福州街A(三格計程車)", "牯嶺街A"] },
+  { code: "週六 A4", zone: "A", dayType: "saturday", district: "南陽/中正", rules: "", roads: ["泉州街A(含6巷)", "寧波西街Y", "和平西路2段"] },
+  { code: "A5++", zone: "A", dayType: "weekday", district: "南陽/中正", rules: "", roads: ["南海路A", "寧波西街Y", "泉州街A(含6巷)", "重慶南路二段86巷", "和平西路2段", "泉州街9巷"] },
+  { code: "週六 A5", zone: "A", dayType: "saturday", district: "南陽/中正", rules: "", roads: ["南昌路一段", "南海路A", "寧波西街Z", "泉州街A(含6巷)", "重慶南路二段86巷", "湖口街", "牯嶺街A"] },
+  { code: "A6+", zone: "A", dayType: "weekday", district: "南陽/中正", rules: "", roads: ["延平南路B", "中華路2段75巷", "中華路二段39巷", "博愛路A", "廣州街B", "廣州街8巷", "重慶南路2段8巷", "廣州街4巷"] },
+  { code: "週六 A6", zone: "A", dayType: "saturday", district: "南陽/中正", rules: "", roads: ["中華路一段81巷", "中華路一段83巷", "延平南路A", "中華路2段75巷", "延平南路B", "廣州街B(計程車3格)", "博愛路A(計程車格2格)"] },
+  { code: "A8", zone: "A", dayType: "weekday", district: "南陽/中正", rules: "貴陽街一段(1~5、42、43智慧柱不開)", roads: ["桃源街", "延平南路A", "中華路1段85巷", "中華路1段81巷", "公園路A", "重慶南路一段126巷", "重慶南路一段136巷", "博愛路C", "貴陽街一段(1~5、42、43智慧柱不開)", "愛國西路"] },
+  { code: "週六 A8", zone: "A", dayType: "saturday", district: "南陽/中正", rules: "貴陽街一段【1-5、42、43智慧柱不開】", roads: ["貴陽街一段【1-5、42、43智慧柱不開】", "公園路A", "重慶南路一段126巷", "重慶南路一段136巷", "博愛路C", "愛國西路", "桃源街", "延平南路121巷"] },
+  { code: "A9", zone: "A", dayType: "weekday", district: "南陽/中正", rules: "", roads: ["博愛路C", "桃源街", "延平南路A", "長沙街1段", "延平南路121巷", "衡陽路(汽)", "懷寧街A"] },
+  { code: "週六 A9", zone: "A", dayType: "saturday", district: "南陽/中正", rules: "", roads: ["桃源街", "博愛路C", "延平南路A", "長沙街一段", "衡陽路(汽)", "懷寧街A"] },
+  { code: "A12", zone: "A", dayType: "weekday", district: "南陽/中正", rules: "重慶南路一段B【卸貨、身障】、一段C【限時】", roads: ["開封街一段A、B、C", "博愛路C", "懷寧街A(忠孝西路-襄陽路)", "漢口街一段B、C", "延平南路A(車格:11+A、14+A)", "武昌街一段A、B、C", "重慶南路一段B【卸貨、身障】", "重慶南路一段C【限時】", "館前路", "許昌街", "南陽街", "酉陽街", "公園路B", "青島西路"] },
+
+  // B 區
+  { code: "B1", zone: "B", dayType: "weekday", district: "西門/萬華", rules: "成都路B【8-19車柱不收】", roads: ["開封街二段", "漢口街二段", "昆明街A", "峨眉街B", "洛陽街", "西寧南路A", "漢中街D", "成都路B【8-19車柱不收】", "成都路A", "峨眉街A", "康定路", "環河南路橋下C"] },
+  { code: "B3", zone: "B", dayType: "weekday", district: "西門/萬華", rules: "幫C14開環南堤外平面停車場 + 環南堤外平面停車場(大車)空車單", roads: ["昆明街A", "峨眉街B", "漢口街二段", "西寧南路A", "成都路B"] },
+  { code: "2B4", zone: "B", dayType: "weekday", district: "西門/萬華", rules: "【17:00後接】", roads: ["西寧南路A", "成都路B", "洛陽街", "忠孝西路2段16巷(機車)"] },
+  { code: "B6", zone: "B", dayType: "weekday", district: "西門/南陽", rules: "【前接】(南陽地區)A10開封街一段C+博愛路B+博愛路D+延平南路C", roads: ["(南陽)開封街一段C", "(南陽)博愛路B", "(南陽)博愛路D", "(南陽)延平南路C", "開封街二段", "昆明街A", "西寧南路A", "漢中街B(機車)", "洛陽街", "忠孝西路2段16巷(機車)", "漢口街二段"] },
+  { code: "B7", zone: "B", dayType: "weekday", district: "西門/萬華", rules: "全區機車勤務", roads: ["昆明街D(機車)", "西寧南路C(機車)", "內江街C(機車)", "長沙街二段B(機車)", "貴陽街2段(機車)", "漢中街C(機車)"] },
+  { code: "B8+", zone: "B", dayType: "weekday", district: "萬華/古亭", rules: "康定路317巷(週六不收費)", roads: ["桂林路A", "昆明街", "廣州街A", "柳州街", "南寧路", "和平西路3段", "【古亭地區】艋舺大道", "康定路317巷(週六不收費)"] },
+  { code: "B9", zone: "B", dayType: "weekday", district: "西門/萬華", rules: "", roads: ["西寧南路B", "昆明街C", "內江街A", "長沙街二段A", "貴陽街二段A", "漢中街A", "柳州街A", "永福街"] },
+  { code: "B10+", zone: "B", dayType: "weekday", district: "萬華區", rules: "", roads: ["內江街", "長沙街二段", "貴陽街二段", "西園路一段", "西昌街", "桂林路", "西園路1段A(小車)", "西園路1段(大客車)", "廣州街218巷", "環河南路2段C"] },
+  { code: "週六 B10", zone: "B", dayType: "saturday", district: "萬華區", rules: "", roads: ["內江街", "長沙街二段", "貴陽街二段", "西園路一段", "西昌街", "桂林路"] },
+  { code: "B11+", zone: "B", dayType: "weekday", district: "萬華/古亭", rules: "空車單自己開；堤內廢棄車道、環河快速道路停車場(週六不收費)", roads: ["雙園堤外平面(小車/入口右側)", "長順雙園平面", "環河南路橋下旁堤內廢棄車道(週六不收費)", "【古亭地區】環河快速道路停車場(週六不收費)"] },
+  { code: "週六 B11", zone: "B", dayType: "saturday", district: "萬華區", rules: "雙園堤外平面(小車)(入口右側)不開立空車單", roads: ["雙園堤外平面(小車)(入口右側)不開立空車單", "長順雙園平面"] },
+  { code: "B12", zone: "B", dayType: "weekday", district: "萬華區", rules: "不開立空車單", roads: ["雙園堤外平面(小車)", "雙園堤外平面(大車)", "長順雙園平面"] },
+  { code: "B12+", zone: "B", dayType: "weekday", district: "萬華區", rules: "空車單自己開", roads: ["雙園堤外平面(小車)(入口左側)", "雙園堤外平面(大車)"] },
+  { code: "週六 B12", zone: "B", dayType: "saturday", district: "萬華區", rules: "不開立空車單", roads: ["雙園堤外平面(小車)(入口左側)", "雙園堤外平面(大車)"] },
+  { code: "週六 B13", zone: "B", dayType: "saturday", district: "萬華區", rules: "計時首圈完幫B12開立空車單", roads: ["環河南路橋下A", "桂林路171號平面停車場", "桂林堤外平面(汽車計次)", "堤外防汛道(汽車計次)"] },
+  { code: "B14+", zone: "B", dayType: "weekday", district: "萬華區", rules: "", roads: ["環河南路橋下A", "環河南路橋下B", "桂林路171號平面停車場"] },
+  { code: "週六 B14", zone: "B", dayType: "saturday", district: "萬華區", rules: "首圈完幫B11開立雙園堤外平面(小車)空車單", roads: ["環河南路橋下A", "環河南路橋下B"] },
+
+  // C 區
+  { code: "C1+", zone: "C", dayType: "weekday", district: "萬華/中正", rules: "", roads: ["中華路2段364巷17弄及24弄", "中華路2段416巷", "國興路", "雙和街", "西藏路115巷", "西藏路125巷", "萬大路277巷33弄"] },
+  { code: "C3++", zone: "C", dayType: "weekday", district: "古亭/南陽", rules: "", roads: ["汀州路2段", "汀州路2段Z00", "同安街", "師大路", "師大路A", "牯嶺街YB0", "晉江街", "汀州路2段178巷", "同安街101巷", "金門街44巷", "金門街24巷", "金門街34巷", "金門街11巷", "金門街27巷", "廈門街113巷", "廈門街135巷", "廈門街", "【南陽地區】南昌路二段B", "【南陽地區】南昌路二段A"] },
+  { code: "C4++", zone: "C", dayType: "weekday", district: "古亭/南陽", rules: "泉州街B【52~55號格智慧柱不開單】", roads: ["【南陽地區】和平西路1段", "【南陽地區】和平西路2段", "【南陽地區】牯嶺街A", "牯嶺街ZBO", "汀州路2段ZOO", "牯嶺街84巷", "汀州路2段Y00", "福州街廣場", "水源路B", "汀州路一段A", "泉州街B【52~55號格智慧柱不開單】", "詔安街38巷"] },
+  { code: "C5+", zone: "C", dayType: "weekday", district: "中正/萬華", rules: "", roads: ["寧波西街", "寧波西街A", "詔安街", "水源路A", "中華路2段", "國興路", "中華路2段443巷", "寧波西街181巷", "詔安街220巷", "中華路二段409巷平面停車場"] },
+  { code: "C7+", zone: "C", dayType: "weekday", district: "萬華/南機場", rules: "", roads: ["青年路", "青年路152巷", "水源路A", "青年路68巷", "萬青街", "萬大路423巷"] },
+  { code: "C8++", zone: "C", dayType: "weekday", district: "中正/南陽", rules: "", roads: ["三元街", "汀州路一段A", "南海路B", "惠安街", "西藏路C", "【南陽地區】和平西路2段98巷", "【南陽地區】和平西路2段104巷"] },
+  { code: "C9+", zone: "C", dayType: "weekday", district: "萬華/中正", rules: "", roads: ["西藏路C", "莒光路B", "汀州一段B", "汀州一段A", "艋舺大道120巷38弄", "中華路2段364巷17弄及24弄", "中華路2段300巷13弄", "中華路2段", "中華路2段315巷", "莒光路197巷"] },
+  { code: "C11", zone: "C", dayType: "weekday", district: "古亭/中正", rules: "全區機車勤務", roads: ["汀州路2段A(機車)", "汀州路2段B(機車)", "師大路B(機車)", "羅斯福路3段(西側)(機車)", "羅斯福路2段(西側)(機車)", "南昌路2段(機車)", "牯嶺街(機車)", "和平西路1段(機車)"] },
+  { code: "C13+", zone: "C", dayType: "weekday", district: "萬華/西門", rules: "", roads: ["艋舺大道", "雙園街89巷", "雙園街107巷", "長順街", "長順街46巷", "長順街60巷", "長順街107巷", "長順街123巷", "大理街", "大理街156巷", "大理街160巷", "大理街170巷", "大理街175巷", "大理街160巷20弄", "大理街160巷24弄", "大理街160巷26弄", "環河南路2段175巷", "西園路2段", "萬華火車站週邊", "【西門地區】西園路1段A(小車)", "【西門地區】康定路A", "【西門地區】和平西路3段"] },
+  { code: "C14", zone: "C", dayType: "weekday", district: "萬華堤外", rules: "環南堤外平面(大小車)不開立空車單", roads: ["環南堤外平面停車場(不開立空車單)", "環南堤外平面停車場(大車)(不開立空車單)", "華中橋堤外(一)停車場", "華中橋堤外(二)停車場", "雙園河濱公園堤外防汛道路【汽車計次】", "堤外防汛道【汽車計次】", "桂林堤外平面【汽車計次】"] },
+  { code: "C14+", zone: "C", dayType: "weekday", district: "萬華/西門堤外", rules: "環南堤外、環河快速道路、堤內廢棄車道不開立空車單", roads: ["環南堤外平面停車場(不開立空車單)", "環南堤外平面停車場(大車)(不開立空車單)", "華中橋堤外(一)停車場", "華中橋堤外(二)停車場", "環河快速道路停車場(不開立空車單)", "雙園河濱公園堤外防汛道路【汽車計次】", "【西門地區】環河南路橋下旁堤內廢棄車道(不開立空車單)", "堤外防汛道【汽車計次】", "桂林堤外平面【汽車計次】"] },
+
+  // D 區
+  { code: "週六 D1+", zone: "D", dayType: "saturday", district: "大同區", rules: "", roads: ["承德路三段", "昌吉街", "大龍街91巷", "撫順街41巷", "重慶北路三段", "重慶北路3段120巷", "迪化街2段149巷", "迪化街2段172巷"] },
+  { code: "D2+ (一~五)", zone: "D", dayType: "weekday", district: "大同區", rules: "", roads: ["承德路三段", "昌吉街", "大龍街91巷", "昌吉街61巷", "民族西路31巷", "民族西路32巷", "撫順街41巷", "民族西路76巷2弄", "大龍街89巷", "承德路三段24巷", "昌吉街33巷", "承德路三段85巷"] },
+  { code: "D3+ (一~五)", zone: "D", dayType: "weekday", district: "大同區", rules: "", roads: ["重慶北路三段", "昌吉街", "重慶北路3段120巷", "迪化街2段149巷", "迪化街2段172巷", "迪化街2段268巷", "延平北路4段", "重慶北路3段236巷45弄", "迪化街2段", "民族西路303巷", "環河北路2段205巷", "延平北路4段111巷", "伊寧街", "昌吉街95巷", "環河北路2段145巷", "民族西路225巷"] },
+  { code: "週六 D3", zone: "D", dayType: "saturday", district: "大同區", rules: "", roads: ["酒泉街", "大龍街", "重慶北路三段", "重慶北路3段223巷", "重慶北路3段236巷45弄", "民族西路225巷", "重慶北路3段236巷", "承德路3段208巷", "承德路3段"] },
+  { code: "D5+ (一~五)", zone: "D", dayType: "weekday", district: "大同區", rules: "", roads: ["酒泉街", "大龍街", "承德路三段", "承德路3段208巷", "重慶北路3段223巷", "重慶北路3段243巷", "重慶北路3段236巷", "民族西路221巷", "承德路三段190巷", "承德路三段198巷", "民族西路187巷", "重慶北路3段191巷1弄", "重慶北路3段205巷", "重慶北路3段252巷"] },
+  { code: "D6++", zone: "D", dayType: "weekday", district: "大同區", rules: "", roads: ["敦煌路大型車平面停車場", "承德橋下停車場(堤外)", "承德路3段", "敦煌路21巷", "玉門街", "玉門街(大車)", "承德路3段285巷", "敦煌路A"] },
+  { code: "週六 D6+", zone: "D", dayType: "saturday", district: "大同/大同中山", rules: "【前接】【大同中山區】庫倫街(機車)+承德路3段A(機車)", roads: ["敦煌路大型車平面停車場", "承德橋下停車場(堤外)", "敦煌路21巷", "【大同中山區】庫倫街(機車)", "【大同中山區】承德路3段A(機車)"] },
+  { code: "D7+", zone: "D", dayType: "weekday", district: "大同區", rules: "", roads: ["敦煌路A", "慶昌橋下", "重慶北路3段", "哈密街", "哈密街59巷", "哈密街59巷53弄", "哈密街59巷56弄", "哈密街59巷78弄", "重慶北路3段383巷", "重慶北路3段312巷"] },
+  { code: "週六 D7", zone: "D", dayType: "saturday", district: "大同區", rules: "", roads: ["敦煌路A", "慶昌橋下", "承德路3段", "玉門街", "玉門街(大車)"] },
+  { code: "週六 D8+", zone: "D", dayType: "saturday", district: "大同區", rules: "", roads: ["敦煌路B", "敦煌路C", "延平北路4~5段", "慶昌橋下", "環河北路2段"] },
+  { code: "D9+", zone: "D", dayType: "weekday", district: "大同區", rules: "自己開立空車單", roads: ["延平北路4段", "環河北路2段", "敦煌路B", "敦煌路C", "延平北路4-5段", "慶昌橋下", "延平北路4段294巷"] },
+  { code: "週六 D9+", zone: "D", dayType: "saturday", district: "大同區", rules: "", roads: ["重慶北路3段", "延平北路4段", "哈密街", "哈密街59巷", "迪化街2段", "迪化街2段268巷", "延平北路4段"] },
+
+  // E 區
+  { code: "E1", zone: "E", dayType: "weekday", district: "大同中山區", rules: "全區機車勤務", roads: ["承德路3段A(機車)", "承德路3段B(機車)", "錦西街(機車)", "天祥路(機車)", "承德路2段B(機車)", "昌吉街(機車)", "酒泉街10巷", "民族西路31巷", "民族西路(機車)", "庫倫街(機車)"] },
+  { code: "週六 E1", zone: "E", dayType: "saturday", district: "大同中山區", rules: "【後接】庫倫街(機車)+承德路3段A(機車)", roads: ["承德路3段A(機車)", "承德路3段B(機車)", "錦西街(機車)", "天祥路(機車)", "承德路2段B(機車)", "昌吉街(機車)", "酒泉街10巷", "民族西路31巷", "民族西路(機車)", "庫倫街(機車)"] },
+  { code: "E3", zone: "E", dayType: "weekday", district: "大同中山區", rules: "全區機車勤務", roads: ["中山北路2段96巷(機車)", "民生西路3巷(機車)", "民生西路(機車)", "錦西街(機車)"] },
+  { code: "E5", zone: "E", dayType: "weekday", district: "大同中山/南陽", rules: "【後接】大同中山區及南陽地區路段", roads: ["重慶北路1段(機車)", "塔城街(機車)", "西寧北路(機車)", "環河北路1段(機車)", "長安西路B(機車)", "鄭州路(機車)", "【大同中山區】南京西路(機車)", "【大同中山區】南京西路(機車)A", "【南陽地區】鄭州路", "【南陽地區】太原路B(含機車)"] },
+  { code: "E12", zone: "E", dayType: "weekday", district: "大同中山/大同區", rules: "【後接】保安街/錦西街A/寧夏路/蘭州街/涼州街(機車)", roads: ["民權西路A(機車)", "重慶北路2段(機車)", "重慶北路3段(機車)", "延平北路2段(機車)", "延平北路3段(機車)", "昌吉街A(機車)", "延平北路二段247巷(機車)平面停車場", "民權西路(機車)", "民權西路160機車平面停車場", "【大同區】臺北大橋橋下機車停車場", "【大同區】延平北路2段247巷", "保安街(機車)", "錦西街A(機車)", "寧夏路(機車)", "蘭州街(機車)", "涼州街(機車)"] },
+  { code: "E7+", zone: "E", dayType: "weekday", district: "大同區", rules: "民生西路423巷(週六不收費)", roads: ["甘州街", "涼州街B", "歸綏街", "保安街", "涼州街A", "迪化街1段A", "安西街", "民樂街A", "民生西路423巷(週六不收費)"] },
+  { code: "E8+", zone: "E", dayType: "weekday", district: "大同區", rules: "民權西路102巷、144巷19弄【週六不收費】", roads: ["太原路A", "五原路", "民生西路", "民生西路B", "萬全街", "寧夏路A", "寧夏路B", "錦西街(承德左)", "錦西街53巷", "蘭州街A", "涼州街B", "涼州街A", "民權西路102巷【週六不收費】", "民權西路144巷19【週六不收費】"] },
+  { code: "E9+", zone: "E", dayType: "weekday", district: "大同/中山/南陽", rules: "南京西路344巷【週六不收費】", roads: ["長安西路A", "南京西路A", "南京西路302巷", "平陽街", "太原路", "太原路A", "天水路", "寧夏路B", "重慶北路1段", "華亭街", "南京西路344巷【週六不收費】", "【大同中山區】承德路2段(機車)", "【南陽地區】太原路B(含機車)", "【南陽地區】承德路1段(機車)"] },
+  { code: "E10+", zone: "E", dayType: "weekday", district: "大同區", rules: "首圈完幫E11開立堤外3號水門(大車)空車單；【17:00接E11機子請務必切換自己工號】", roads: ["長安西路B", "南京西路B", "塔城街", "西寧北路", "【09-17時】民樂街", "【09-17時】迪化街1段B", "【09-17時】鄭州路143巷(週六不收費)"] },
+  { code: "E11 (水門)", zone: "E", dayType: "weekday", district: "大同/中山/南陽", rules: "【17:00交機給E10人員】不開立堤外3號水門(大車)空車單", roads: ["堤外3號水門(小車)", "堤外3號水門(大車)", "堤外5號水門", "水門圍牆邊", "【大同中山區】南京西路(機車)", "【大同中山區】南京西路(機車)A", "【大同中山區】平陽街(機車)", "【大同中山區】保安街(機車)", "【大同中山區】錦西街A(機車)", "【大同中山區】寧夏路(機車)", "【大同中山區】蘭州街(機車)", "【大同中山區】涼州街(機車)", "【南陽地區】太原路B(含機車)", "【大同地區】太原路115巷(機車)"] },
+  { code: "E13 地", zone: "E", dayType: "weekday", district: "大同/大同中山", rules: "", roads: ["錦西街(承德右)", "承德路二段A", "萬全街A", "錦西街38巷", "承德路二段91巷", "南京西路25巷", "【大同中山區】天祥路", "【大同中山區】中山北路2段46巷", "【大同中山區】中山北路三段", "【大同中山區】中山北路三段36巷14弄", "【大同中山區】撫順街", "【大同中山區】民生西路0A0"] },
+  { code: "週六 E13地", zone: "E", dayType: "saturday", district: "大同/大同中山", rules: "", roads: ["錦西街", "承德路二段A", "萬全街A", "南京西路25巷", "【大同中山區】天祥路", "【大同中山區】中山北路三段", "【大同中山區】撫順街", "【大同中山區】民生西路0A0"] }
+];
+
+// 文字正規化：統一 台/臺、一二三/123，讓搜尋更容錯
+function normalizeText(str) {
+  return str
+    .toLowerCase()
+    .replace(/\s+/g, "")
+    .replace(/台/g, "臺")
+    .replace(/一段/g, "1段")
+    .replace(/二段/g, "2段")
+    .replace(/三段/g, "3段")
+    .replace(/四段/g, "4段")
+    .replace(/五段/g, "5段");
+}
+
+const searchInput = document.getElementById("searchInput");
+const clearBtn = document.getElementById("clearBtn");
+const resultsContainer = document.getElementById("resultsContainer");
+const resultCount = document.getElementById("resultCount");
+const todayHint = document.getElementById("todayHint");
+
+// 預設依今天星期幾選擇平日或週六
+const isTodaySaturday = new Date().getDay() === 6;
+let currentDayFilter = isTodaySaturday ? "saturday" : "weekday";
+let currentZoneFilter = "ALL";
+
+todayHint.textContent = isTodaySaturday ? "今天週六（已自動切至週六班表）" : "今天平日（已自動切至平日班表）";
+
+// 初始化按鈕狀態
+document.querySelectorAll("#dayFilter .filter-btn").forEach(btn => {
+  if (btn.dataset.day === currentDayFilter) btn.classList.add("active");
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#dayFilter .filter-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    currentDayFilter = btn.dataset.day;
+    render();
+  });
+});
+
+document.querySelectorAll("#zoneFilter .zone-chip").forEach(chip => {
+  chip.addEventListener("click", () => {
+    document.querySelectorAll("#zoneFilter .zone-chip").forEach(c => c.classList.remove("active"));
+    chip.classList.add("active");
+    currentZoneFilter = chip.dataset.zone;
+    render();
+  });
+});
+
+document.querySelectorAll(".quick-tag").forEach(tag => {
+  tag.addEventListener("click", () => {
+    searchInput.value = tag.dataset.q;
+    clearBtn.style.display = "flex";
+    render();
+  });
+});
+
+searchInput.addEventListener("input", () => {
+  clearBtn.style.display = searchInput.value.trim() ? "flex" : "none";
+  render();
+});
+
+clearBtn.addEventListener("click", () => {
+  searchInput.value = "";
+  clearBtn.style.display = "none";
+  searchInput.focus();
+  render();
+});
+
+function render() {
+  const rawQuery = searchInput.value.trim();
+  const normQuery = normalizeText(rawQuery);
+
+  const filtered = DUTY_DATA.filter(item => {
+    if (currentDayFilter !== "all" && item.dayType !== currentDayFilter) return false;
+    if (currentZoneFilter !== "ALL" && item.zone !== currentZoneFilter) return false;
+    if (!normQuery) return true;
+
+    const codeMatch = normalizeText(item.code).includes(normQuery);
+    const districtMatch = normalizeText(item.district).includes(normQuery);
+    const rulesMatch = normalizeText(item.rules).includes(normQuery);
+    const roadMatch = item.roads.some(r => normalizeText(r).includes(normQuery));
+
+    return codeMatch || districtMatch || rulesMatch || roadMatch;
+  });
+
+  resultCount.textContent = `找到 ${filtered.length} 筆符合的勤務區域`;
+
+  if (filtered.length === 0) {
+    resultsContainer.innerHTML = `
+      <div class="empty-state">
+        <p style="font-size:1.1rem; font-weight:700; margin-bottom:6px;">找不到符合「${rawQuery}」的路段</p>
+        <p style="font-size:0.9rem;">試試切換上方的「全部班別」或「全部分區」，或輸入較短的路名關鍵字。</p>
+      </div>
+    `;
+    return;
+  }
+
+  resultsContainer.innerHTML = filtered.map(item => {
+    const isSat = item.dayType === "saturday";
+    const roadsHtml = item.roads.map(road => {
+      const isMatched = normQuery && normalizeText(road).includes(normQuery);
+      return `<span class="road-pill ${isMatched ? "matched" : ""}">${road}</span>`;
+    }).join("");
+
+    const rulesHtml = item.rules
+      ? `<div class="rules-box">⚠️ ${item.rules}</div>`
+      : "";
+
+    return `
+      <div class="card">
+        <div class="card-header">
+          <div class="code-wrap">
+            <span class="area-code ${isSat ? "is-sat" : ""}">${item.code}</span>
+            <span class="district-tag">${item.district}</span>
+          </div>
+          <span class="day-badge ${isSat ? "sat" : ""}">${isSat ? "週六" : "平日"}</span>
+        </div>
+        ${rulesHtml}
+        <div class="roads-list">${roadsHtml}</div>
+      </div>
+    `;
+  }).join("");
+}
+
+// 初次渲染
+render();
+</script>
+</body>
+</html>
