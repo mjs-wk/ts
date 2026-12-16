@@ -537,7 +537,7 @@
 
         /* 車種配色 */
         .v-car { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
-        .v-moto { background: #f5f3ff; color: #6d28d9; border-color: #ddd6fe; }
+        .v-moto { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
         .v-large { background: #fffbeb; color: #b45309; border-color: #fde68a; }
         .v-both { background: #f0fdfa; color: #0f766e; border-color: #99f6e4; }
 
@@ -1101,9 +1101,10 @@
                 <!-- 車種 & 日別大按鈕篩選 -->
                 <div class="seg-grid">
                     <div class="seg-group" role="group" aria-label="車種篩選">
-                        <button type="button" id="rvAll" class="seg-btn active-dark">全部車種</button>
+                        <button type="button" id="rvAll" class="seg-btn active-dark">全部</button>
                         <button type="button" id="rvCar" class="seg-btn">🚗 汽車</button>
                         <button type="button" id="rvMoto" class="seg-btn">🛵 機車</button>
+                        <button type="button" id="rvLarge" class="seg-btn">🚌 大車</button>
                     </div>
                     <div class="seg-group" role="group" aria-label="日別篩選">
                         <button type="button" id="rdAll" class="seg-btn active-dark">全部日別</button>
@@ -2607,6 +2608,7 @@ function writeSheetData(ss, sheetName, headers, rows) {
             document.getElementById('rvAll').className = 'seg-btn ' + (state.roadVehicle === 'all' ? 'active-dark' : '');
             document.getElementById('rvCar').className = 'seg-btn ' + (state.roadVehicle === 'car' ? 'active-blue' : '');
             document.getElementById('rvMoto').className = 'seg-btn ' + (state.roadVehicle === 'moto' ? 'active-purple' : '');
+            document.getElementById('rvLarge').className = 'seg-btn ' + (state.roadVehicle === 'large' ? 'active-amber' : '');
             // 路段日別
             document.getElementById('rdAll').className = 'seg-btn ' + (state.roadDay === 'all' ? 'active-dark' : '');
             document.getElementById('rdWeekday').className = 'seg-btn ' + (state.roadDay === 'weekday' ? 'active-indigo' : '');
@@ -2637,8 +2639,9 @@ function writeSheetData(ss, sheetName, headers, rows) {
 
             let filtered = state.roads.filter(r => {
                 if (state.roadZone !== 'all' && r.zoneCode !== state.roadZone) return false;
-                if (state.roadVehicle === 'car' && r.vehicle !== 'car' && r.vehicle !== 'large' && r.vehicle !== 'both') return false;
+                if (state.roadVehicle === 'car' && r.vehicle !== 'car' && r.vehicle !== 'both') return false;
                 if (state.roadVehicle === 'moto' && r.vehicle !== 'moto' && r.vehicle !== 'both') return false;
+                if (state.roadVehicle === 'large' && r.vehicle !== 'large') return false;
                 if (state.roadDay === 'weekday' && r.weekdayShifts.length === 0) return false;
                 if (state.roadDay === 'saturday' && r.saturdayShifts.length === 0 && !r.satFree) return false;
 
@@ -2803,10 +2806,16 @@ function writeSheetData(ss, sheetName, headers, rows) {
 
                 const itemsHtml = s.parsedItems.map(it => {
                     const matchHtml = it.matchedRoads.length > 0
-                        ? it.matchedRoads.map(mr => `
+                        ? it.matchedRoads.map(mr => {
+                            let mvTag = '';
+                            if (mr.vehicle === 'large') mvTag = '<span class="tag v-large" style="font-size:11px;padding:2px 6px;">🚌 大車</span>';
+                            else if (mr.vehicle === 'moto') mvTag = '<span class="tag v-moto" style="font-size:11px;padding:2px 6px;">🛵 機車</span>';
+                            return `
                             <button type="button" data-copy="${escapeHtml(mr.code)}" class="mini-code-btn" title="點擊複製代號">${escapeHtml(mr.code)}</button>
                             <span class="tag ${getZoneClass(mr.zoneCode)}" style="font-size:11px;padding:2px 6px;">${escapeHtml(mr.zoneCode)} ${escapeHtml(mr.zoneName)}</span>
-                        `).join(' ')
+                            ${mvTag}
+                        `;
+                        }).join(' ')
                         : `<span style="font-size:11px;color:#94a3b8;font-weight:700;">未對照代號</span>`;
 
                     const itemNoteHtml = it.note
@@ -3437,7 +3446,7 @@ function writeSheetData(ss, sheetName, headers, rows) {
             document.getElementById('rvAll').addEventListener('click', () => { state.roadVehicle = 'all'; state.roadLimit = PAGE_SIZE; updateFilterButtonsUI(); renderRoadsList(); });
             document.getElementById('rvCar').addEventListener('click', () => { state.roadVehicle = 'car'; state.roadLimit = PAGE_SIZE; updateFilterButtonsUI(); renderRoadsList(); });
             document.getElementById('rvMoto').addEventListener('click', () => { state.roadVehicle = 'moto'; state.roadLimit = PAGE_SIZE; updateFilterButtonsUI(); renderRoadsList(); });
-
+            document.getElementById('rvLarge').addEventListener('click', () => { state.roadVehicle = 'large'; state.roadLimit = PAGE_SIZE; updateFilterButtonsUI(); renderRoadsList(); });
             document.getElementById('rdAll').addEventListener('click', () => { state.roadDay = 'all'; state.roadLimit = PAGE_SIZE; updateFilterButtonsUI(); renderRoadsList(); });
             document.getElementById('rdWeekday').addEventListener('click', () => { state.roadDay = 'weekday'; state.roadLimit = PAGE_SIZE; updateFilterButtonsUI(); renderRoadsList(); });
             document.getElementById('rdSaturday').addEventListener('click', () => { state.roadDay = 'saturday'; state.roadLimit = PAGE_SIZE; updateFilterButtonsUI(); renderRoadsList(); });
